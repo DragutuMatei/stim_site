@@ -1,13 +1,83 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import LogoFiirbots from './components/logo_fiirbots';
 import LogoSTIM from './components/logo_stim';
+import SponsorizareD177 from './components/SponsorizareD177';
+import { STIM } from './data/stim';
 import './App.css';
+
+const D177_HASH = '#/sponsorizeaza-d177';
+const isD177Hash = (hash) => hash.startsWith(D177_HASH) || hash.startsWith('#d177');
+
+const getInitials = (name) =>
+  name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+const Avatar = ({ name, image }) => {
+  const [failed, setFailed] = useState(false);
+  if (!image || failed) {
+    return (
+      <div className="rounded-full w-full h-full bg-[#15253E] text-white flex items-center justify-center text-2xl font-bold font-display border-2 border-white dark:border-[#15253E]">
+        {getInitials(name)}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={image}
+      alt={name}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="rounded-full w-full h-full object-cover border-2 border-white dark:border-[#15253E]"
+    />
+  );
+};
 
 const App = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDonationModalOpen, setIsDonationModalOpen] = useState(false); // <-- ADĂUGAT AICI
+  const [isDonationModalOpen, setIsDonationModalOpen] = useState(false);
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  
+  const [route, setRoute] = useState(() => window.location.hash);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
+
+  const isD177Page = isD177Hash(route);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(window.location.hash);
+      setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // La schimbarea paginii (acasă <-> D177) secțiunea țintă există abia după randare.
+  useEffect(() => {
+    const id = route.replace(/^#\/?/, '');
+    const target = id && !route.startsWith('#/') ? document.getElementById(id) : null;
+    if (target) {
+      target.scrollIntoView();
+    } else if (isD177Page || !id) {
+      window.scrollTo(0, 0);
+    }
+  }, [route, isD177Page]);
+
+  useEffect(() => {
+    document.title = isD177Page ? 'Sponsorizează STIM prin D177 - STIM' : 'STIM - Noi suntem viitorul';
+  }, [isD177Page]);
+
+  useEffect(() => {
+    if (!isDonationModalOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsDonationModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDonationModalOpen]);
 
   const calculateTimeProgress = () => {
     const today = new Date();
@@ -31,7 +101,7 @@ const App = () => {
     const oneDay = 24 * 60 * 60 * 1000;
     const daysLeft = Math.ceil((deadline - today) / oneDay);
 
-    return { percentage, daysLeft, isExpired: daysLeft < 0 };
+    return { percentage, daysLeft, isExpired: daysLeft < 0, nextYear: currentYear + 1 };
   };
 
   const timeStatus = calculateTimeProgress();
@@ -58,19 +128,23 @@ const App = () => {
     setFormData({ name: '', email: '', subject: '', message: '' });
   };
 
-  // Datele membrilor board-ului
+  // Consiliul director
   const boardMembers = [
-    { name: 'Cristiana Cazacu', role: 'Președinte', desc: 'Profesor în cadrul FIIR Departamentul RSP', email: 'cristiana.cazacu@stim-ong.ro', image: 'https://i1.rgstatic.net/ii/profile.image/11431281230335305-1710896832658_Q512/Carmen-Cristiana-Cazacu.jpg' },
-    { name: 'Mihail Hanga', role: 'Vicepreședinte Monitorizare Activități', desc: 'FIIR-UNSTPB', email: 'mihail.hanga@stim-ong.ro', image: 'https://osfiir.ro/static/media/hanga.d9a360c653130a7584a2.png' },
-    { name: 'Ștefan Cula', role: 'Vicepreședinte Educație și Formare', desc: 'FIIR-UNSTPB', email: 'stefan.cula@stim-ong.ro', image: 'https://dropinblog.net/cdn-cgi/image/fit=scale-down,width=600/34254246/authors/WhatsApp%20Image%202025-03-18%20at%2015.10.47.jpeg' },
-    { name: 'Delia Gheorghe Naftaila', role: 'Vicepreședinte Logistic', desc: 'FIIR-UNSTPB', email: 'delia.gheorghe@stim-ong.ro', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzwV3FxVE70-BZZC5BJ-37X_gzTPj4OrepLg&s' },
-    // { name: 'Oana Burtoi-Giurgea', role: 'Vicepreședinte Comunicare și PR', desc: 'FIIR-UNSTPB', email: 'oana.burtoi@stim-ong.ro', image: 'https://media.licdn.com/dms/image/v2/D4E03AQH7VnJ1TJ_VIQ/profile-displayphoto-scale_200_200/B4EZqMYpQgHUAc-/0/1763291868585?e=2147483647&v=beta&t=ZQL4_cDuxu4yIFO8erKo1dhw5ycBNNCJfUks2jN70KY' },
+    { name: 'Carmen-Cristiana Cazacu', role: 'Președinte', desc: 'Profesor în cadrul FIIR, Departamentul RSP', email: 'cristiana.cazacu@stim-ong.ro', image: `${process.env.PUBLIC_URL}/echipa/cristiana-cazacu.jpg` },
+    { name: 'Dragoș-Alexandru Cazacu', role: 'Vicepreședinte Formare și Expertiză', desc: 'Doctorand FIIR', email: 'alexandru.cazacu@stim-ong.ro', image: `${process.env.PUBLIC_URL}/echipa/dragos-cazacu.jpg` },
+    { name: 'Mihail Hanga', role: 'Vicepreședinte Coordonare Strategică și Evaluare', desc: 'FIIR-UNSTPB', email: 'mihail.hanga@stim-ong.ro', image: `${process.env.PUBLIC_URL}/echipa/mihail-hanga.jpg` },
+    { name: 'Ștefan Cula', role: 'Vicepreședinte Operațional și Resurse Umane', desc: 'Doctorand FIIR', email: 'stefan.cula@stim-ong.ro', image: `${process.env.PUBLIC_URL}/echipa/stefan-cula.jpg` },
+    { name: 'Viorela-Ștefania Prisecaru', role: 'Vicepreședinte Comunicare și Imagine', desc: 'USAMV - Agronomie', email: 'viorela.prisecaru@stim-ong.ro', image: `${process.env.PUBLIC_URL}/echipa/viorela-prisecaru.jpg` },
   ];
 
   const projects = [
-    { title: 'Clubul de Inventică și Robotică de la Școala Gimnazială Nr. 2 din Chitila', category: 'EDUCAȚIE', desc: 'Ne-am propus să oferim un cadru de învățare aplicată, unde conceptele STEAM prind formă prin proiecte tehnice reale.', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYfU9T-I-3bQ9BdxF9CnHXbMSaaw0M9x26NQ&s', available: true, link: 'https://www.linkedin.com/feed/update/urn:li:activity:7429906292917465088' },
-    { title: 'Proiect Nou 2026', category: 'VIITOR', desc: 'Pregătim ceva special pentru comunitatea noastră.', image: null, available: false },
+    { title: 'Clubul de Inventică și Robotică de la Școala Gimnazială Nr. 2 din Chitila', category: 'EDUCAȚIE', desc: 'Ne-am propus să oferim un cadru de învățare aplicată, unde conceptele STEAM prind formă prin proiecte tehnice reale.', image: `${process.env.PUBLIC_URL}/media/atelier-chitila.jpg`, link: 'https://www.linkedin.com/feed/update/urn:li:activity:7429906292917465088' },
   ];
+
+  const navLinkClass = (active) =>
+    active
+      ? 'block py-2 px-3 text-white bg-[#5D3FD3] rounded md:bg-transparent md:text-[#5D3FD3] md:p-0'
+      : 'block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-[#5D3FD3] md:p-0 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent border-b-2 border-transparent hover:border-[#5D3FD3] transition-all';
 
   return (
     <div className="bg-[#FEF9EF] dark:bg-[#0B1120] text-gray-800 dark:text-gray-200 transition-colors duration-300 font-sans">
@@ -92,9 +166,11 @@ const App = () => {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               type="button"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="navbar-sticky"
               className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
             >
-              <span className="sr-only">Open main menu</span>
+              <span className="sr-only">Deschide meniul</span>
               <svg className="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
                 <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M1 1h15M1 7h15M1 13h15" />
               </svg>
@@ -102,27 +178,37 @@ const App = () => {
           </div>
 
           <div className={`items-center justify-between w-full md:flex md:w-auto md:order-1 ${isMobileMenuOpen ? 'block' : 'hidden'}`} id="navbar-sticky">
-            <ul className="flex flex-col p-4 md:p-0 mt-4 font-medium border border-gray-100 rounded-lg bg-gray-50 md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-transparent dark:bg-gray-800 md:dark:bg-transparent dark:border-gray-700">
-              <li>
-                <a href="#home" className="block py-2 px-3 text-white bg-[#5D3FD3] rounded md:bg-transparent md:text-[#5D3FD3] md:p-0" aria-current="page">Acasă</a>
-              </li>
-              <li>
-                <a href="#about" className="block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-[#5D3FD3] md:p-0 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent border-b-2 border-transparent hover:border-[#5D3FD3] transition-all">Despre</a>
-              </li>
-              <li>
-                <a href="#fiirbots" className="block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-[#5D3FD3] md:p-0 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent border-b-2 border-transparent hover:border-[#5D3FD3] transition-all">FIIRBots</a>
-              </li>
-              <li>
-                <a href="#projects" className="block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-[#5D3FD3] md:p-0 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent border-b-2 border-transparent hover:border-[#5D3FD3] transition-all">Proiecte</a>
-              </li>
-              <li>
-                <a href="#donate" className="block py-2 px-3 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-[#5D3FD3] md:p-0 dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent border-b-2 border-transparent hover:border-[#5D3FD3] transition-all">Donează</a>
-              </li>
+            <ul className="flex flex-col p-4 md:p-0 mt-4 font-medium border border-gray-100 rounded-lg bg-gray-50 md:space-x-6 lg:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 md:border-0 md:bg-transparent dark:bg-gray-800 md:dark:bg-transparent dark:border-gray-700">
+              {[
+                { href: '#home', label: 'Acasă', active: !isD177Page },
+                { href: '#about', label: 'Despre' },
+                { href: '#fiirbots', label: 'FIIRBots' },
+                { href: '#projects', label: 'Proiecte' },
+                { href: '#donate', label: 'Donează' },
+                { href: D177_HASH, label: 'Firme (D177)', active: isD177Page },
+              ].map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={navLinkClass(link.active)}
+                    aria-current={link.active ? 'page' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
       </nav>
 
+      {isD177Page ? (
+        <main>
+          <SponsorizareD177 />
+        </main>
+      ) : (
+      <main>
       {/* Hero Section */}
       <section id="home" className="relative pt-32 pb-20 overflow-hidden bg-[#15253E] dark:bg-[#0B1120]">
         <div className="absolute inset-0 z-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#5D3FD3 2px, transparent 2px)', backgroundSize: '30px 30px' }}></div>
@@ -147,9 +233,14 @@ const App = () => {
             </div>
           </div>
 
-          <div className="relative lg:h-[500px] w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-white/10 group">
+          <div className="relative h-72 sm:h-96 lg:h-[500px] w-full rounded-2xl overflow-hidden shadow-2xl border-4 border-white/10 group bg-gradient-to-br from-[#5D3FD3]/50 via-[#15253E] to-blue-500/30">
+            {heroImageFailed && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <img src={`${process.env.PUBLIC_URL}/logo-stim.png`} alt="" className="w-40 opacity-80" />
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
-            <img src="https://lh3.googleusercontent.com/fife/ALs6j_G6ox43PrfHAc_e-6zr0r4-pBsrsqVmoX1R5Cp07bVHA4A02CAktoFHrb-Ob3STgeCZFcMBrZEFGTE_oSDN3VEroMAEpDdHbmsnflsCMRrjRNODHCpCMF_mBkWf0yBhIXa3rLR_VmdoFcjL0V7coEwAnxVpXLtLb4ZxNXZomipvYNJfVWy8mDA7lvFh6VXWjteCmVubGAo_Kghkb-DobLuOjUR_JirFx9-BMbh-iy57bWTSVqhBWsjXq2-ruV-8fy5dUHlgLdUrFZYtlUopXtdySolyxdPl5TFjVw_M8e7t2ouuvPKYzyG7Ypl-lqlF_YTWNyZR_WSK8cRsob--Qs95NVEwk7993ReJhOtP7_3Q02UGl22YzPNkDUP8PM5mii0PmF5qtmCIaXzLJUtCAov4660qi4xaQk8NOi09aNPVdg817jo4OI4ZuvO08SA6XKu1qM-wgB0H0o_ld8sSu5l2gzv-l1z0va3YzT2jHh1Ap5LpKDyWW8za3BznCGqVzOCODHzQE1uLhaRehAMjAkP2-x5TguDX1PIZ8WUsKTzddJ8vCKxMi7VqXkd0HajPw1zBUI1QdXCZLHmHkYF20fS17svrCMRARwhYVS4rMQEo_E2zp1A9pbZaFzUgbsylLy5oMkgYktZRn0-kup2BCYB6478QcOAWRll7Ig8vRqTmhz4AJoN4GqCVkS3CFy5WUymkgtRzgGmAdIb_bkPsdK8bLI_KEl9NeRSWc_u7c6O2NqpwtOK4gZmzBW2cCdWoz_ZSFsiZsRCeuK31Cpa-PucTxtcEXjTVgjdEVR-lBbdIr-8_23L7rirFEjb9WyXLwKhyHH6AQxUa4PeNjsKJncHujdZpFjbui1-vcnWRenLSENmj2Rh427khng123m0gWyUICilPWFWZ7jP9uroRhvgnIfK4n13MdGC3I7pRfi6ooxDmJexJ1Vg-XgtK0YFOZePAOrPk4_UuGOp2h05QJ6Iy-Fd-oXq2uPjtyKmtmY3877HmTos8uj-jsZnX-ufx-6I0wUN6nIlKg8MxDTuTee9Z7ccLfibYXfufy5XekobEIAlchDpDtOKuM1E9F4_IyhpaL5msyXhbTcQ-5e1LXTrN-ZBxdy_faiuy8n8GxU1z9DZuAVnknXsRyezg4q4PsU1UAVzbvciG7y0-_2aBdOitYq7o3l5ZC0xxxKe2jpyzJXCsd-hEZsLel3foTpVXsQOmC-JBzEG2Thf4GAPL4MbPIL3-T8XHA8tUygmFOKcuE5L5HjihXklB9YvtnhXoPdM7Aw14blKJiYVWTA38Hoaucqmj9SKcyi8-GeG3CVZOhWdNw2gpu7OIuoHPDb4Gj4jVdmZW5d64KEz4YjRIOsoUVq0hELMKxmPbPk79INxEASe6Ub1BqPhFPJn_JgngUekOh04BRNeZ8dyFjQ-P5V80RvpMWBUykyZSYpABRNJuSXwWHnOJh-rqaZkQMfQS8mg8iy-b66ASe5wRgvxTD572RH3ONLVaGRiRUlxOzQEw-yzlNCmNJFBU0EjvwMH-l0gIOW4DSzMLaxlOlSXxvqh7RNcOBF4DecWCQ_X_NnJqSBve52Rt_Fgff5x62uH3iv1gGeMQX37H1WsHEZmSH4wyRiZrawHnsgjO529uwoiJRj_9l7I7R7uHczTsEEAopPMm9efTJM100i276wiw4MvsBw9zbwhg7OL-td3WucmPlGCTzw=w1912-h924?auditContext=prefetch" alt="STIM Hero" className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700" />
+            <img src={`${process.env.PUBLIC_URL}/media/echipa-fiir.jpg`} alt="Comunitatea STIM la Facultatea de Inginerie Industrială și Robotică" onError={() => setHeroImageFailed(true)} className={`w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 ${heroImageFailed ? 'hidden' : ''}`} />
             <div className="absolute bottom-6 left-6 right-6 z-20 text-white">
               <div className="flex items-center gap-2 mb-2">
                 <span className="px-2 py-1 bg-[#5D3FD3] text-xs font-bold uppercase rounded tracking-wider">Comunitate</span>
@@ -173,6 +264,7 @@ const App = () => {
               <h3 className="text-2xl font-bold font-display text-gray-900 dark:text-white">Formularul 230</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">Susține educația gratuit. Redirecționează 3.5% din impozitul pe venit. Durează doar 1 minut și nu te costă nimic.</p>
 
+              {!timeStatus.isExpired && (
               <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4 mb-2 relative overflow-hidden border border-gray-300 dark:border-gray-600">
                 {/* Bara de progres (Timpul scurs) */}
                 <div
@@ -184,10 +276,13 @@ const App = () => {
                   {timeStatus.percentage > 10 && <span className="material-icons text-[10px] mr-1 animate-pulse">schedule</span>}
                 </div>
               </div>
+              )}
 
               <div className="flex justify-between items-center text-xs font-medium">
                 {timeStatus.isExpired ? (
-                  <span className="text-red-500 font-bold w-full text-center">Campania de anul acesta s-a încheiat</span>
+                  <span className="text-gray-500 dark:text-gray-300 w-full text-center md:text-left">
+                    Campania pentru acest an s-a încheiat. Formularul se poate depune din nou începând cu 1 ianuarie {timeStatus.nextYear}.
+                  </span>
                 ) : (
                   <>
                     <span className="text-gray-500 dark:text-gray-400">
@@ -243,7 +338,23 @@ const App = () => {
                 <span className="material-icons mr-2 text-xl">favorite</span>
                 Donează acum
               </button>
+              {STIM.iban && (
+                <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+                  sau prin transfer bancar: <span className="font-semibold text-gray-700 dark:text-gray-200 select-all whitespace-nowrap">{STIM.iban}</span> ({STIM.banca}), titular {STIM.denumire}
+                </p>
+              )}
             </div>
+
+            <a href={D177_HASH} className="mt-8 flex flex-col sm:flex-row items-center gap-4 text-left bg-white dark:bg-[#15253E] border border-gray-100 dark:border-gray-700 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all group">
+              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-[#5D3FD3]/10 text-[#5D3FD3] flex items-center justify-center">
+                <span className="material-icons">business</span>
+              </div>
+              <div className="flex-1 text-center sm:text-left">
+                <h3 className="font-bold font-display text-lg text-gray-900 dark:text-white">Ai o firmă? Sponsorizează prin Declarația 177</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Redirecționează până la 20% din impozitul pe profit către STIM. Îți generăm contractul precompletat.</p>
+              </div>
+              <span className="material-icons text-[#5D3FD3] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+            </a>
           </div>
         </div>
       </section>
@@ -350,25 +461,23 @@ const App = () => {
       <section className="py-20 bg-gray-50 dark:bg-[#0f1926]">
         <div className="max-w-screen-xl mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-bold font-display text-gray-900 dark:text-white mb-4">Board-ul Asociației</h2>
+            <h2 className="text-3xl md:text-5xl font-bold font-display text-gray-900 dark:text-white mb-4">Consiliul Director</h2>
             <p className="text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">Echipa de conducere care ghidează viziunea și strategia asociației noastre</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {boardMembers.map((member, index) => (
-              <div key={index} className="bg-white dark:bg-[#15253E] rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-gray-700 group text-center">
-                <div className="relative w-24 h-24 mx-auto mb-6">
+          <div className="flex flex-wrap justify-center gap-8">
+            {boardMembers.map((member) => (
+              <div key={member.name} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.4rem)] bg-white dark:bg-[#15253E] rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-gray-700 group text-center">
+                <div className="relative w-28 h-28 mx-auto mb-6">
                   <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#5D3FD3] to-blue-400 p-1">
-                    {member.image ? (
-                      <img src={member.image} alt={member.name} className="rounded-full w-full h-full object-cover border-2 border-white dark:border-[#15253E]" />
-                    ) : (
-                      <div className="rounded-full w-full h-full bg-gray-300 flex items-center justify-center text-xl font-bold">{member.initials}</div>
-                    )}
+                    <Avatar name={member.name} image={member.image} />
                   </div>
                 </div>
                 <h3 className="text-lg font-bold font-display text-gray-900 dark:text-white mb-1 group-hover:text-[#5D3FD3] transition-colors">{member.name}</h3>
                 <p className="text-sm font-semibold text-[#5D3FD3] mb-3">{member.role}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{member.desc}</p>
-                <a href={`mailto:${member.email}`} className="text-xs text-gray-400 hover:text-[#5D3FD3] transition-colors block mt-2 break-all">{member.email}</a>
+                {member.desc && <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">{member.desc}</p>}
+                {member.email && (
+                  <a href={`mailto:${member.email}`} className="text-xs text-gray-400 hover:text-[#5D3FD3] transition-colors block mt-2 break-all">{member.email}</a>
+                )}
               </div>
             ))}
           </div>
@@ -407,31 +516,21 @@ const App = () => {
           </div>
 
           <div className="flex flex-wrap justify-center gap-6">
-            {projects.map((project, index) => (
-              <div key={index} className="flex-none w-80 md:w-96 bg-white dark:bg-[#15253E] rounded-xl overflow-hidden shadow-lg border border-gray-100 dark:border-gray-700 group">
-                <div className={`h-48 overflow-hidden relative ${!project.image ? 'flex items-center justify-center bg-gray-200 dark:bg-gray-800' : ''}`}>
-                  {project.image ? (
-                    <>
-                      <div className="absolute inset-0 bg-[#5D3FD3]/20 group-hover:bg-[#5D3FD3]/0 transition-colors z-10"></div>
-                      <img src={project.image} alt={project.title} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
-                    </>
-                  ) : (
-                    <span className="text-gray-400 font-display text-lg">COMING SOON</span>
-                  )}
+            {projects.map((project) => (
+              <div key={project.title} className="flex-none w-full max-w-sm md:w-96 bg-white dark:bg-[#15253E] rounded-xl overflow-hidden shadow-lg border border-gray-100 dark:border-gray-700 group">
+                <div className="h-48 overflow-hidden relative bg-gradient-to-br from-[#5D3FD3]/40 to-[#15253E]">
+                  <div className="absolute inset-0 bg-[#5D3FD3]/20 group-hover:bg-[#5D3FD3]/0 transition-colors z-10"></div>
+                  <img src={project.image} alt={project.title} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
                 </div>
                 <div className="p-6">
                   <div className="text-xs font-bold text-[#89CFF0] uppercase tracking-wider mb-2">{project.category}</div>
                   <h3 className="text-xl font-bold font-display text-gray-900 dark:text-white mb-3">{project.title}</h3>
                   <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">{project.desc}</p>
 
-                  {project.available ? (
-                    <a href={project.link} target="_blank" rel="noopener noreferrer" className="text-[#5D3FD3] font-semibold text-sm hover:underline flex items-center">
-                      Detalii
-                      <span className="material-icons text-sm ml-1">arrow_forward</span>
-                    </a>
-                  ) : (
-                    <span className="text-gray-400 font-semibold text-sm cursor-not-allowed flex items-center">Indisponibil</span>
-                  )}
+                  <a href={project.link} target="_blank" rel="noopener noreferrer" className="text-[#5D3FD3] font-semibold text-sm hover:underline flex items-center">
+                    Detalii
+                    <span className="material-icons text-sm ml-1">arrow_forward</span>
+                  </a>
                 </div>
               </div>
             ))}
@@ -504,7 +603,29 @@ const App = () => {
                 </div>
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white">Email</h4>
-                  <a href="mailto:contact@stim-ong.ro" className="text-gray-600 dark:text-gray-400 hover:text-[#5D3FD3] transition-colors">contact@stim-ong.ro</a>
+                  <a href={`mailto:${STIM.email}`} className="text-gray-600 dark:text-gray-400 hover:text-[#5D3FD3] transition-colors">{STIM.email}</a>
+                </div>
+              </div>
+
+              <div className="flex items-start space-x-4">
+                <div className="bg-[#5D3FD3]/10 p-3 rounded-lg text-[#5D3FD3]">
+                  <span className="material-icons">location_on</span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 dark:text-white">Sediu</h4>
+                  <p className="text-gray-600 dark:text-gray-400 text-sm">{STIM.adresa}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start space-x-4">
+                <div className="bg-[#5D3FD3]/10 p-3 rounded-lg text-[#5D3FD3]">
+                  <span className="material-icons">business</span>
+                </div>
+                <div>
+                  <h4 className="font-bold text-gray-900 dark:text-white">Sponsorizare prin D177</h4>
+                  <a href={D177_HASH} className="text-gray-600 dark:text-gray-400 hover:text-[#5D3FD3] transition-colors text-sm">
+                    Generează contractul de sponsorizare precompletat
+                  </a>
                 </div>
               </div>
 
@@ -514,7 +635,7 @@ const App = () => {
                 </div>
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white">Formular 230</h4>
-                  <a href="https://formular230.ro/asociatia-stim-noi-suntem-viitorul" className="text-gray-600 dark:text-gray-400 hover:text-[#5D3FD3] transition-colors break-all text-sm">
+                  <a href="https://formular230.ro/asociatia-stim-noi-suntem-viitorul" target="_blank" rel="noopener noreferrer" className="text-gray-600 dark:text-gray-400 hover:text-[#5D3FD3] transition-colors break-all text-sm">
                     https://formular230.ro/asociatia-stim-noi-suntem-viitorul
                   </a>
                 </div>
@@ -527,10 +648,10 @@ const App = () => {
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white">Social Media</h4>
                   <div className="flex space-x-4 mt-2">
-                    <a href="https://linkedin.com/company/asociatiastim" className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition-colors">
+                    <a href="https://linkedin.com/company/asociatiastim" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center hover:bg-blue-700 transition-colors">
                       <span className="font-display font-bold">in</span>
                     </a>
-                    <a href="https://instagram.com/asociatiastim" className="w-10 h-10 rounded-full bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 transition-colors">
+                    <a href="https://instagram.com/asociatiastim" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-full bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 transition-colors">
                       <span className="font-display font-bold">ig</span>
                     </a>
                   </div>
@@ -555,6 +676,9 @@ const App = () => {
         </div>
       </section>
 
+      </main>
+      )}
+
       {/* Footer */}
       <footer className="bg-[#15253E] dark:bg-[#0B1120] text-gray-300 py-12 border-t border-gray-700">
         <div className="max-w-screen-xl mx-auto px-4">
@@ -576,19 +700,17 @@ const App = () => {
                 <li><a href="#about" className="hover:text-[#5D3FD3] transition-colors">Despre noi</a></li>
                 <li><a href="#fiirbots" className="hover:text-[#5D3FD3] transition-colors">Echipa FIIRBots</a></li>
                 <li><a href="#projects" className="hover:text-[#5D3FD3] transition-colors">Proiecte</a></li>
+                <li><a href="#donate" className="hover:text-[#5D3FD3] transition-colors">Donează</a></li>
+                <li><a href={D177_HASH} className="hover:text-[#5D3FD3] transition-colors">Sponsorizare D177</a></li>
                 <li><a href="#contact" className="hover:text-[#5D3FD3] transition-colors">Contact</a></li>
               </ul>
             </div>
             <div>
               <h3 className="text-white font-bold mb-4 font-display">Proiecte</h3>
               <ul className="space-y-2 text-sm">
-                {projects.map((p, i) => (
-                  <li key={i}>
-                    {p.available ? (
-                      <a href="#projects" className="hover:text-[#5D3FD3] transition-colors">{p.title}</a>
-                    ) : (
-                      <span className="text-gray-500 cursor-default">{p.title} (Curând)</span>
-                    )}
+                {projects.map((p) => (
+                  <li key={p.title}>
+                    <a href="#projects" className="hover:text-[#5D3FD3] transition-colors">{p.title}</a>
                   </li>
                 ))}
               </ul>
@@ -596,17 +718,19 @@ const App = () => {
             <div>
               <h3 className="text-white font-bold mb-4 font-display">Urmărește-ne</h3>
               <div className="flex space-x-3">
-                <a href="https://linkedin.com/company/asociatiastim" className="w-8 h-8 rounded-full bg-[#5D3FD3]/20 hover:bg-[#5D3FD3] flex items-center justify-center text-white transition-colors">
+                <a href="https://linkedin.com/company/asociatiastim" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-8 h-8 rounded-full bg-[#5D3FD3]/20 hover:bg-[#5D3FD3] flex items-center justify-center text-white transition-colors">
                   <span className="font-xs font-bold">in</span>
                 </a>
-                <a href="https://instagram.com/asociatiastim" className="w-8 h-8 rounded-full bg-[#5D3FD3]/20 hover:bg-[#5D3FD3] flex items-center justify-center text-white transition-colors">
+                <a href="https://instagram.com/asociatiastim" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-8 h-8 rounded-full bg-[#5D3FD3]/20 hover:bg-[#5D3FD3] flex items-center justify-center text-white transition-colors">
                   <span className="font-xs font-bold">ig</span>
                 </a>
               </div>
             </div>
           </div>
-          <div className="border-t border-gray-700 mt-12 pt-8 text-center text-xs text-gray-500">
-            <p>© 2026 STIM - Noi suntem viitorul. Toate drepturile rezervate.</p>
+          <div className="border-t border-gray-700 mt-12 pt-8 text-center text-xs text-gray-500 space-y-2">
+            <p>{STIM.denumire} · CIF {STIM.cif} · {STIM.registru}</p>
+            <p>{STIM.adresa}</p>
+            <p>© {new Date().getFullYear()} STIM - Noi suntem viitorul. Toate drepturile rezervate.</p>
           </div>
         </div>
       </footer>

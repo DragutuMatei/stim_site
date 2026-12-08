@@ -78,3 +78,54 @@ body {
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+/* Anchor offset for the fixed navbar */
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 80px;
+}
+
+/* Print: only the generated D177 document */
+@media print {
+  @page {
+    margin: 15mm 18mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+
+  #print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  #print-area .avoid-break {
+    break-inside: avoid;
+  }
+
+  #print-area .page-break {
+    break-before: page;
+    border-top: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
