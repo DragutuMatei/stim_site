@@ -1,10 +1,10 @@
 
 // compontents of logo
-import { ReactComponent as STIM_Logo } from '../assets/logo_stim.svg';
+import { ReactComponent as StimLogo } from '../assets/logo_stim.svg';
 
 function LogoSTIM() {
     return (
-        <STIM_Logo />
+        <StimLogo />
     )
 }
 
